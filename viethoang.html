@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Falling Text V3 – Watercolor</title>
+
+<style>
+html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    background: black;
+    overflow: hidden;
+    cursor: grab;
+}
+
+/* ===== SCENE ===== */
+.scene {
+    width: 100%;
+    height: 100%;
+    perspective: 1500px;
+}
+
+.world {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+}
+
+/* ===== TEXT ITEM ===== */
+.item {
+    position: absolute;
+    white-space: nowrap;
+    font-family: Arial, sans-serif;
+    font-size: 22px;
+    animation:
+        fall linear infinite,
+        colorShift 5s ease-in-out infinite;
+}
+
+.heart {
+    font-size: 26px;
+    animation:
+        fall linear infinite,
+        colorShift 5s ease-in-out infinite,
+        pulse 1.2s ease-in-out infinite;
+}
+
+/* ===== FALL ===== */
+@keyframes fall {
+    from {
+        transform: translate3d(var(--x), -200px, var(--z));
+        opacity: 1;
+    }
+    to {
+        transform: translate3d(var(--x), 120vh, var(--z));
+        opacity: 0;
+    }
+}
+
+/* ===== COLOR SHIFT ===== */
+@keyframes colorShift {
+    0% { color:#ffb6d9; text-shadow:0 0 6px #ffb6d9,0 0 18px #ff8fc7; }
+    25% { color:#ff6f91; text-shadow:0 0 6px #ff6f91,0 0 20px #ff4f7b; }
+    50% { color:#cfa6ff; text-shadow:0 0 6px #cfa6ff,0 0 20px #b07cff; }
+    75% { color:#9ad9ff; text-shadow:0 0 6px #9ad9ff,0 0 20px #6ecbff; }
+    100% { color:#ffb6d9; text-shadow:0 0 6px #ffb6d9,0 0 18px #ff8fc7; }
+}
+
+/* ===== HEART PULSE ===== */
+@keyframes pulse {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.4); }
+}
+
+/* ===== MUSIC PANEL ===== */
+.music-panel {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(10px);
+    padding: 12px 16px;
+    border-radius: 12px;
+    color: white;
+    font-family: Arial;
+}
+
+.music-panel button {
+    background: #ff6f91;
+    border: none;
+    color: white;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.music-panel input[type=range] {
+    width: 100px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="scene">
+    <div class="world" id="world"></div>
+</div>
+
+<!-- MUSIC UI -->
+<div class="music-panel">
+    <button id="toggleBtn">🎵 Bật nhạc</button><br><br>
+    Âm lượng:
+    <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.7">
+</div>
+
+<audio id="bgMusic" loop>
+    <source src="./viethoang.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+/* ===== TEXT ===== */
+const texts = [
+    "Happy Valentine's Day!",
+    "Anh yêu em",
+    "Tôm"
+];
+
+const world = document.getElementById("world");
+
+/* ===== CREATE ITEMS ===== */
+function createItem() {
+    const el = document.createElement("div");
+    el.className = "item";
+
+    if (Math.random() < 0.25) {
+        el.textContent = "❤";
+        el.classList.add("heart");
+    } else {
+        el.textContent = texts[Math.floor(Math.random() * texts.length)];
+    }
+
+    const x = (Math.random() - 0.5) * 2800 + "px";
+    const z = (Math.random() - 0.5) * 2400 + "px";
+    const duration = 8 + Math.random() * 5;
+
+    el.style.setProperty("--x", x);
+    el.style.setProperty("--z", z);
+    el.style.animationDuration = duration + "s";
+    el.style.animationDelay = (-Math.random() * 5) + "s";
+
+    world.appendChild(el);
+    setTimeout(() => el.remove(), duration * 1000);
+}
+
+setInterval(createItem, 45);
+
+/* ===== ROTATE ===== */
+let isDown = false, lastX=0, lastY=0, rotX=-12, rotY=0;
+
+document.addEventListener("mousedown", e=>{
+    isDown=true;
+    lastX=e.clientX;
+    lastY=e.clientY;
+    document.body.style.cursor="grabbing";
+});
+
+document.addEventListener("mouseup", ()=>{
+    isDown=false;
+    document.body.style.cursor="grab";
+});
+
+document.addEventListener("mousemove", e=>{
+    if(!isDown) return;
+    rotY+=(e.clientX-lastX)*0.25;
+    rotX-=(e.clientY-lastY)*0.25;
+    world.style.transform=`rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+    lastX=e.clientX;
+    lastY=e.clientY;
+});
+
+setInterval(()=>{
+    rotY+=0.03;
+    world.style.transform=`rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+},30);
+
+/* ===== MUSIC CONTROL ===== */
+const bgMusic = document.getElementById("bgMusic");
+const toggleBtn = document.getElementById("toggleBtn");
+const volumeSlider = document.getElementById("volumeSlider");
+
+bgMusic.volume = 0;
+
+/* Fade in */
+function fadeInAudio() {
+    let vol = 0;
+    const fade = setInterval(()=>{
+        if(vol < volumeSlider.value) {
+            vol += 0.02;
+            bgMusic.volume = vol;
+        } else {
+            clearInterval(fade);
+        }
+    },100);
+}
+
+/* Toggle */
+toggleBtn.addEventListener("click", ()=>{
+    if(bgMusic.paused){
+        bgMusic.play();
+        fadeInAudio();
+        toggleBtn.textContent="⏸ Tắt nhạc";
+    }else{
+        bgMusic.pause();
+        toggleBtn.textContent="🎵 Bật nhạc";
+    }
+});
+
+/* Volume */
+volumeSlider.addEventListener("input", ()=>{
+    bgMusic.volume = volumeSlider.value;
+});
+</script>
+
+</body>
+</html>
